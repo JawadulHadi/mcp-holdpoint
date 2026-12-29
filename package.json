@@ -1,13 +1,14 @@
 {
-  "name": "mcp-server-esign-mock",
-  "version": "0.1.0",
-  "description": "MCP server exposing a mock e-signature workflow to AI agents, with human-confirmed sending.",
+  "name": "mcp-holdpoint",
+  "version": "0.2.0",
+  "description": "A human approval gate for MCP tools, shown on a mock e-signature workflow.",
   "bin": {
-    "esign-mcp": "dist/server.js"
+    "mcp-holdpoint": "dist/server.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
+    "build:web": "esbuild web/demo.ts --bundle --minify --format=iife --platform=browser --target=es2022 --outfile=public/app.js",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "start": "node dist/server.js",
     "test": "vitest run",
     "prepare": "npm run build"
@@ -18,13 +19,14 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.4",
+    "esbuild": "^0.28.2",
     "typescript": "~5.6",
     "vitest": "^5.0.3"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JawadulHadi/mcp-server-esign-mock.git"
+    "url": "git+https://github.com/JawadulHadi/mcp-holdpoint.git"
   },
   "files": [
     "dist",
@@ -33,5 +35,6 @@
   ],
   "engines": {
     "node": ">=20"
-  }
+  },
+  "homepage": "https://mcp-holdpoint.vercel.app"
 }

@@ -8,3 +8,6 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Built demo bundle
+public/app.js

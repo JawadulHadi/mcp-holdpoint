@@ -14,3 +14,20 @@
 **Fix:** Once the account lock was cleared, re-ran the checks. CI then passed on the same workflow with no changes to it.
 **What I would do differently:** Read the run annotations (`gh run view <id>`) before touching the workflow. A red check that finishes in seconds with no logs is an account or runner problem, not a test failure.
 
+
+## 2026-12-30: an approval could arrive after the agent had given up
+
+**What happened:** Cancelling a `send_envelope` call while the question was open did not withdraw it.
+Approving afterwards still sent the envelope.
+**Root cause:** The tool handler did not pass its abort signal to `elicitInput`, and did not check it
+before acting.
+**Fix:** The gate passes the signal through and refuses to run once it is aborted.
+**What I would do differently:** Treat "the caller is still waiting" as part of the approval, and
+test cancellation for every action that has side effects.
+
+## 2026-12-30: the hosted page returned a server error
+
+**What happened:** The Vercel URL answered 500 on every request.
+**Root cause:** Vercel detected the stdio server as a web app. It has no default export to serve.
+**Fix:** `vercel.json` now sets `framework: null` and publishes the static demo in `public/`.
+**What I would do differently:** Open the deployed URL after connecting a repository.

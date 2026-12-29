@@ -1,5 +1,3 @@
-import { randomBytes, randomUUID } from 'crypto';
-
 export interface Template {
   id: string;
   name: string;
@@ -63,7 +61,7 @@ export class EsignStore {
     if (!TEMPLATES.some((t) => t.id === input.templateId)) throw new StoreError(`unknown template ${input.templateId}`);
     if (this.envelopes.size >= this.maxEnvelopes) throw new StoreError('envelope limit reached');
     const env: Envelope = {
-      id: `env_${randomUUID().slice(0, 8)}`,
+      id: `env_${crypto.randomUUID().slice(0, 8)}`, // Web Crypto: Node and browsers
       title: input.title,
       templateId: input.templateId,
       signers: input.signers.map((s) => ({ ...s, status: 'pending' as const })),
@@ -82,7 +80,7 @@ export class EsignStore {
 
   /** Fallback approval: issue a single-use code the human must hand back. */
   issueCode(action: string, envelopeId: string): string {
-    const code = randomBytes(3).toString('hex');
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => b.toString(16).padStart(2, '0')).join('');
     this.codes.set(`${action}:${envelopeId}`, { code, expires: this.now() + this.codeTtlMs });
     return code;
   }

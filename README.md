@@ -1,11 +1,14 @@
-# mcp-server-esign-mock
+# mcp-holdpoint
 
-A Model Context Protocol server that lets an AI agent drive a mock e-signature workflow, with a
-**human approval gate** on anything that sends mail or cancels a document. In-memory backend, no
-accounts or API keys, so you can learn MCP and agent safety without risk.
+A **hold point** for AI agents: a Model Context Protocol server where risky actions wait for a human
+yes. It is shown on a mock e-signature workflow, in memory, with no accounts or API keys.
+
+**Live demo: <https://mcp-holdpoint.vercel.app>.** You play the approver. Pick what your app can do
+and how the agent behaves, and see when the approval holds and when a reckless agent gets past it.
+The real server and client run in your browser; the agent is scripted and no email is sent.
 
 ```
-Agent (Claude Desktop, Cursor, ...) --MCP/stdio--> esign-mcp
+Agent (Claude Desktop, Cursor, ...) --MCP/stdio--> mcp-holdpoint
   list_templates, create_envelope, get_status        (safe, no approval)
   send_envelope, cancel_envelope                     (human approval required)
 ```
@@ -14,18 +17,18 @@ Agent (Claude Desktop, Cursor, ...) --MCP/stdio--> esign-mcp
 
 ```mermaid
 flowchart TD
-    Agent["MCP client<br/>Claude Desktop, Cursor, Inspector"] -- "MCP over stdio (logs go to stderr)" --> Server["createServer() · server.ts<br/>zod-validated inputs<br/>StoreError returned as a tool error, server keeps running"]
+    Agent["MCP client<br/>Claude Desktop, Cursor, Inspector"] -- "MCP over stdio (logs go to stderr)" --> Server["createServer() · app.ts<br/>zod-validated inputs<br/>StoreError returned as a tool error, server keeps running"]
 
     Server --> Safe["Safe, no approval<br/>list_templates (read-only)<br/>create_envelope (draft only, 1 to 5 signers)<br/>get_status (read-only)"]
     Server --> Risky["Destructive, approval required<br/>send_envelope<br/>cancel_envelope"]
-    Server -.-> Dev["simulate_signing<br/>only if ESIGN_DEV_TOOLS=1"]
+    Server -.-> Dev["simulate_signing<br/>only if HOLDPOINT_DEV_TOOLS=1"]
 
     Risky --> Elicit
 
-    subgraph Gate["requireApproval() · the human gate"]
+    subgraph Gate["createHoldPoint() · gate.ts"]
         Elicit{"Client supports<br/>elicitation?"}
         Elicit -- "yes" --> Ask["elicitInput() asks the human<br/>accept + confirm=true: approved<br/>anything else: declined (fail closed)"]
-        Elicit -- "no" --> Mode{"ESIGN_FALLBACK"}
+        Elicit -- "no" --> Mode{"HOLDPOINT_FALLBACK"}
         Mode -- "deny" --> Blocked["Blocked"]
         Mode -- "code (default)" --> Code["Single-use code, 5 min TTL<br/>model must show the human<br/>and call again with it"]
     end
@@ -52,7 +55,7 @@ flowchart TD
 | `get_status` | Envelope and per-signer status | read-only, idempotent | No |
 | `send_envelope` | Email signers (mock) | destructive | **Yes** |
 | `cancel_envelope` | Cancel draft or sent envelope | destructive | **Yes** |
-| `simulate_signing` | Dev only, off by default (`ESIGN_DEV_TOOLS=1`) | | No |
+| `simulate_signing` | Dev only, off by default (`HOLDPOINT_DEV_TOOLS=1`) | | No |
 
 ## The approval gate (the interesting part)
 
@@ -60,10 +63,23 @@ flowchart TD
    directly ("Send 'Project NDA' to ada@..., bo@...?"). The model never sees the answer channel and
    cannot approve for the person. Declines, cancels, crashes and `confirm: false` all fail closed.
 2. **Code fallback (speed bump).** Clients without elicitation get a single-use, expiring code and
-   an instruction to show the human. A misbehaving model can still call the tool twice, so this is
-   only a speed bump.
-3. **Deny mode.** Set `ESIGN_FALLBACK=deny` to block these actions entirely on clients that cannot
+   an instruction to show the human. The model receives that code, so a misbehaving one can use it
+   without asking anyone. The demo shows this happening.
+3. **Deny mode.** Set `HOLDPOINT_FALLBACK=deny` to block these actions entirely on clients that cannot
    ask the human. Use this whenever the action must be human-only.
+
+If the agent cancels a tool call while the question is still open, a later "approve" does nothing.
+
+### Reuse the gate
+
+```ts
+const hold = createHoldPoint(server, codes, 'deny');
+// inside a tool handler:
+return hold({ action: 'delete_file', targetId: path, summary: `Delete ${path}?`, signal: extra.signal },
+  () => text(remove(path)));
+```
+
+`codes` provides `issueCode` and `checkCode` for the code fallback (`EsignStore` is one example).
 
 More guardrails: drafts are the only thing an agent can create freely, sends are capped per session,
 inputs are validated with zod (valid emails, 1 to 5 signers), and errors are returned as tool errors
@@ -73,15 +89,16 @@ instead of crashing the server.
 
 ```bash
 npm ci
-npm test                  # 18 tests using an in-memory MCP client and server
+npm test                  # 19 tests using an in-memory MCP client and server
 npm run build && node dist/server.js
+npm run build:web         # bundles web/ into public/app.js for the demo
 ```
 
 Claude Desktop config (`claude_desktop_config.json`):
 
 ```json
-{ "mcpServers": { "esign": { "command": "node", "args": ["/absolute/path/dist/server.js"],
-  "env": { "ESIGN_FALLBACK": "deny" } } } }
+{ "mcpServers": { "holdpoint": { "command": "node", "args": ["/absolute/path/dist/server.js"],
+  "env": { "HOLDPOINT_FALLBACK": "deny" } } } }
 ```
 
 Inspect it interactively: `npx @modelcontextprotocol/inspector node dist/server.js`.
@@ -95,8 +112,8 @@ Inspect it interactively: `npx @modelcontextprotocol/inspector node dist/server.
 
 ## Verified here
 
-18 tests pass, and the built binary was started over stdio and answered `tools/list` and a tool call.
-It has not been connected to Claude Desktop in this environment.
+19 tests pass, the built binary was started over stdio and answered `tools/list`, and every path in
+the demo was run in a headless browser. It has not been connected to Claude Desktop.
 
 ## Install (free, no hosting)
 
@@ -104,9 +121,9 @@ An MCP stdio server runs on the user's machine, launched by the client, so there
 Point Claude Desktop at it straight from GitHub (the `prepare` script builds it on install):
 
 ```json
-{ "mcpServers": { "esign-mock": {
-  "command": "npx", "args": ["-y", "github:JawadulHadi/mcp-server-esign-mock"],
-  "env": { "ESIGN_FALLBACK": "deny" } } } }
+{ "mcpServers": { "holdpoint": {
+  "command": "npx", "args": ["-y", "github:JawadulHadi/mcp-holdpoint"],
+  "env": { "HOLDPOINT_FALLBACK": "deny" } } } }
 ```
 
 ## Known limits

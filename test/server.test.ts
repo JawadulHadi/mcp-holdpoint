@@ -113,12 +113,35 @@ describe('human approval via elicitation', () => {
   });
 });
 
+describe('a call the agent has given up on', () => {
+  it('does not send when the human approves after the tool call was cancelled', async () => {
+    let approve!: (r: Reply) => void;
+    let asked!: () => void;
+    const prompted = new Promise<void>((r) => { asked = r; });
+    const { client, store, call } = await connect({}, () => {
+      asked();
+      return new Promise<Reply>((r) => { approve = r; });
+    });
+    const id = (await create(call)).data.id;
+    const giveUp = new AbortController();
+    const pending = client
+      .callTool({ name: 'send_envelope', arguments: { envelopeId: id } }, undefined, { signal: giveUp.signal })
+      .catch(() => 'gave up');
+    await prompted;
+    giveUp.abort();
+    expect(await pending).toBe('gave up');
+    approve({ action: 'accept', content: { confirm: true } });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(store.get(id).status).toBe('draft');
+  });
+});
+
 describe('fallback when the client cannot ask the human', () => {
   it('code mode: first call only returns a code, second call with it sends', async () => {
     const { call } = await connect();
     const id = (await create(call)).data.id;
     const first = await call('send_envelope', { envelopeId: id });
-    expect(first.data.sent).toBe(false);
+    expect(first.data.done).toBe(false);
     expect((await call('get_status', { envelopeId: id })).data.status).toBe('draft');
     const code = /confirmationCode "([0-9a-f]+)"/.exec(first.data.instruction)![1];
     expect((await call('send_envelope', { envelopeId: id, confirmationCode: 'bad' })).isError).toBe(true);

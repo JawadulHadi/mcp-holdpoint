@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to mcp-holdpoint (formerly mcp-server-esign-mock). The format follows
+All notable changes to holdpoint (formerly holdpoint). The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project has no version tags yet, so
 past entries are grouped by merged pull request and date.
 
@@ -9,7 +9,7 @@ Every change adds an entry under **Unreleased** in the same pull request. CI che
 ## [Unreleased]
 
 ### Changed
-- Renamed to `mcp-holdpoint`. Environment variables are now `HOLDPOINT_FALLBACK` and
+- Renamed to `holdpoint`. Environment variables are now `HOLDPOINT_FALLBACK` and
   `HOLDPOINT_DEV_TOOLS`; the old `ESIGN_` names are still read.
 - The approval gate is its own module (`createHoldPoint` in `src/gate.ts`), and the code fallback
   reply now says `done: false` instead of `sent: false`.

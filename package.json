@@ -1,9 +1,10 @@
 {
-  "name": "mcp-holdpoint",
+  "name": "@jawadulhadi/holdpoint",
   "version": "0.2.0",
+  "publishConfig": { "access": "public" },
   "description": "A human approval gate for MCP tools, shown on a mock e-signature workflow.",
   "bin": {
-    "mcp-holdpoint": "dist/server.js"
+    "holdpoint": "dist/server.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -26,7 +27,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JawadulHadi/mcp-holdpoint.git"
+    "url": "git+https://github.com/JawadulHadi/holdpoint.git"
   },
   "files": [
     "dist",
@@ -36,5 +37,5 @@
   "engines": {
     "node": ">=20"
   },
-  "homepage": "https://mcp-holdpoint.vercel.app"
+  "homepage": "https://holdpoint-juh.vercel.app"
 }

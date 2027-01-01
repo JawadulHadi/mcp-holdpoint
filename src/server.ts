@@ -13,7 +13,7 @@ async function main() {
     devTools: env.HOLDPOINT_DEV_TOOLS === '1' || env.ESIGN_DEV_TOOLS === '1',
   });
   await server.connect(new StdioServerTransport());
-  console.error('mcp-holdpoint running on stdio'); // stdout is reserved for the protocol
+  console.error('holdpoint running on stdio'); // stdout is reserved for the protocol
 }
 
 if (require.main === module) {

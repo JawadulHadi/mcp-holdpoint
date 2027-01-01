@@ -1,14 +1,14 @@
-# mcp-holdpoint
+# HoldPoint
 
 A **hold point** for AI agents: a Model Context Protocol server where risky actions wait for a human
 yes. It is shown on a mock e-signature workflow, in memory, with no accounts or API keys.
 
-**Live demo: <https://mcp-holdpoint.vercel.app>.** You play the approver. Pick what your app can do
+**Live demo: <https://holdpoint-juh.vercel.app>.** You play the approver. Pick what your app can do
 and how the agent behaves, and see when the approval holds and when a reckless agent gets past it.
 The real server and client run in your browser; the agent is scripted and no email is sent.
 
 ```
-Agent (Claude Desktop, Cursor, ...) --MCP/stdio--> mcp-holdpoint
+Agent (Claude Desktop, Cursor, ...) --MCP/stdio--> holdpoint
   list_templates, create_envelope, get_status        (safe, no approval)
   send_envelope, cancel_envelope                     (human approval required)
 ```
@@ -122,7 +122,7 @@ Point Claude Desktop at it straight from GitHub (the `prepare` script builds it 
 
 ```json
 { "mcpServers": { "holdpoint": {
-  "command": "npx", "args": ["-y", "github:JawadulHadi/mcp-holdpoint"],
+  "command": "npx", "args": ["-y", "github:JawadulHadi/holdpoint"],
   "env": { "HOLDPOINT_FALLBACK": "deny" } } } }
 ```
 
